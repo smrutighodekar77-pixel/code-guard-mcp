@@ -10,15 +10,15 @@ An MCP server with three tools that help catch common security mistakes **before
 
 **Find a hardcoded secret**
 
-![scan_secrets result](assets/scan-secrets.png)
+![scan_secrets result](assets/Screenshot%202026-12-30%20140805.png)
 
 **Spot a missing .gitignore entry**
 
-![check_gitignore result](assets/gitignore.png)
+![check_gitignore result](assets/Screenshot%202026-12-30%20140734.png)
 
 **Report unpinned dependencies**
 
-![check_dependencies result](assets/dependencies.png)
+![check_dependencies result](assets/Screenshot%202026-12-30%20140701.png)
 
 | You run | Example result |
 | --- | --- |
