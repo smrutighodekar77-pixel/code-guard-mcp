@@ -1,82 +1,129 @@
-# mcp-server
+# Code Guard: MCP Security Server
 
-A Python [Model Context Protocol](https://modelcontextprotocol.io/) server built with the official SDK (`mcp` v2). Cursor (and other hosts) launch it over **stdio**.
+An MCP server with three tools that help catch common security mistakes **before you push to GitHub**.
 
-## What it exposes
+![Python](https://img.shields.io/badge/Python-3.11%2B-blue)
+![MCP](https://img.shields.io/badge/MCP-Python%20SDK%20v2-purple)
+![Tests](https://img.shields.io/badge/tests-14%20passing-brightgreen)
 
-| Kind | Name | Purpose |
-| --- | --- | --- |
-| Tool | `add` | Add two numbers |
-| Tool | `save_note` / `get_note` / `list_notes` | In-memory notes |
-| Resource | `notes://all` | All notes as text |
-| Resource | `info://server` | Server name, note count, UTC time |
-| Prompt | `summarize_notes` | Template that asks the model to summarize notes |
+## Demo
 
-Edit `src/mcp_server/server.py` to replace these with your own.
+**Find a hardcoded secret**
+
+![scan_secrets result](assets/scan-secrets.png)
+
+**Spot a missing .gitignore entry**
+
+![check_gitignore result](assets/gitignore.png)
+
+**Report unpinned dependencies**
+
+![check_dependencies result](assets/dependencies.png)
+
+| You run | Example result |
+| --- | --- |
+| `scan_secrets` on a file with a fake key | `Line 1: possible hardcoded secret` |
+| `check_gitignore` without `.env` listed | `Missing: .env` |
+| `check_dependencies` on this project | `pyproject.toml: mcp[cli]>=2,<3 is not pinned` |
+
+## Highlights
+
+- Three MCP tools served over stdio, tried in the MCP Inspector
+- Detection logic kept separate from the server code, so each check is easy to test
+- File access limited to the project folder; secret values are never returned
+- 14 automated tests
+- Scanner measured on tuned and unseen samples, with failures reported
+
+## Tools
+
+| Tool | What it does |
+| --- | --- |
+| `scan_secrets` | Flags lines in a file that may contain hardcoded secrets |
+| `check_gitignore` | Reports whether `.env`, `.venv` and `__pycache__` are missing from `.gitignore` |
+| `check_dependencies` | Reports packages in `requirements.txt` or `pyproject.toml` without an exact version |
+
+## How it works
+
+```
+MCP client         ->  code-guard server  ->  Python check  ->  result
+```
+
+The tools check the folder the server is started from. `scan_secrets` refuses paths outside that folder and reports line numbers only, never the secret itself.
+
+## Project structure
+
+```
+src/mcp_server/   server and the three checks
+tests/            automated tests
+evaluation/       scanner measurement scripts
+```
+
+## Tech stack
+
+Python, MCP Python SDK v2, regular expressions, pytest, uv
 
 ## Setup
 
-You need [uv](https://docs.astral.sh/uv/). Then:
+```bash
+git clone https://github.com/smrutighodekar77-pixel/code-guard-mcp.git
+cd code-guard-mcp
+```
 
-```powershell
-cd C:\Users\dell\mcp-server
+Requires Python 3.11+, [uv](https://docs.astral.sh/uv/) and, for the Inspector, Node.js.
+
+```bash
 uv sync --all-groups
 ```
 
 ## Run
 
-stdio (what Cursor uses; it waits on stdin, so it looks like it hangs if you run it yourself):
+Try the tools in the MCP Inspector:
 
-```powershell
-uv run mcp-server
-```
-
-Inspector (interactive UI; needs `npx`):
-
-```powershell
-uv run mcp dev src/mcp_server/server.py
-```
-
-HTTP instead of stdio:
-
-```powershell
-uv run mcp run src/mcp_server/server.py --transport streamable-http
+```bash
+npx @modelcontextprotocol/inspector uv run python -m mcp_server
 ```
 
 ## Tests
 
-```powershell
-uv run pytest
+```bash
+uv run python -m pytest
 ```
 
-Tests talk to the server **in memory** (`Client(mcp)`). No subprocess and no port.
+## Scanner evaluation
 
-## Connect in Cursor
+Each set has 10 lines with fake secrets and 10 safe lines. I used small, hand-made sets, so these numbers are not real-world accuracy.
 
-This repo includes `.cursor/mcp.json`. After `uv sync`, reload MCP in Cursor Settings → MCP. You should see **mcp-server** with the tools above.
+| Test set | Stage | Secrets caught | False alarms |
+| --- | --- | --- | --- |
+| Tuning lines | Before adding `apikey`, `pwd` | 6/10 | 3/10 |
+| Tuning lines | After adding `apikey`, `pwd` | 8/10 | 3/10 |
+| Tuning lines | After ignoring placeholders and links | 8/10 | 0/10 |
+| New lines | Final scanner | **3/10** | **5/10** |
 
-If it does not appear:
+The gap between the two sets shows that the rules fit the lines they were tuned on and do not generalise well.
 
-1. Confirm `C:\Users\dell\.local\bin\uv.exe` exists.
-2. Confirm `uv run --directory C:\Users\dell\mcp-server mcp-server` sits and waits (Ctrl+C to stop).
-3. Restart Cursor so it re-reads MCP config.
-
-## Add your own tools
-
-```python
-from mcp.server import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
-
-mcp = MCPServer("mcp-server")
-
-@mcp.tool()
-def search(query: str) -> str:
-    """Search your data."""
-    if not query.strip():
-        raise ToolError("query cannot be empty")
-    return "results here"
+```bash
+uv run python evaluation/evaluate.py
+uv run python evaluation/evaluate_new.py
 ```
 
-Type hints become the JSON schema. The docstring becomes the tool description the model sees.
+## Limitations
 
-Docs: [MCP Python SDK](https://py.sdk.modelcontextprotocol.io/).
+- Misses key names such as `access_key`, `private_key` and `db_pass`
+- Misses unquoted values, short passwords, bearer tokens and passwords inside database URLs
+- Flags some harmless text, such as password error messages and labels
+- Skips any value starting with `your-`, even if it is real
+- `check_gitignore` matches exact names only, not wider patterns such as `*.env`
+- `check_dependencies` does not check for known vulnerabilities or read `uv.lock`
+
+## Future work
+
+- Entropy checks to detect random-looking strings
+- Scan a whole folder instead of one file
+- Compare results with an existing scanner such as Gitleaks
+- Connect and test with an AI app such as VS Code or Cursor
+
+## Author
+
+**Smruti Ghodekar**, BE Computer Engineering, Pune  
+[GitHub](https://github.com/smrutighodekar77-pixel)
