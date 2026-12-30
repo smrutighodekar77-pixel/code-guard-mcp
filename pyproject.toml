@@ -1,7 +1,7 @@
 [project]
 name = "mcp-server"
 version = "0.1.0"
-description = "A starter Model Context Protocol server"
+description = "MCP server with basic security checks for a project folder"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

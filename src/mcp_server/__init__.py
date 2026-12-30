@@ -1,4 +1,4 @@
-"""A starter MCP server you can extend with your own tools, resources, and prompts."""
+"""Code Guard: basic security checks as MCP tools."""
 
 from mcp_server.server import mcp
 
