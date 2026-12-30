@@ -14,7 +14,7 @@ async def test_lists_security_tools() -> None:
     async with Client(mcp) as client:
         tools = (await client.list_tools()).tools
     names = {tool.name for tool in tools}
-    assert names == {"scan_secrets", "check_gitignore", "check_dependencies"}
+    assert names == {"scan_secrets", "scan_project", "check_gitignore", "check_dependencies"}
 
 
 @pytest.mark.anyio

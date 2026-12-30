@@ -6,7 +6,7 @@ from mcp.server import MCPServer
 
 from mcp_server.dependency_check import check_dependency_files
 from mcp_server.gitignore_check import check_gitignore_file
-from mcp_server.scanner import scan_file
+from mcp_server.scanner import scan_file, scan_folder
 
 mcp = MCPServer("code-guard")
 
@@ -15,6 +15,12 @@ mcp = MCPServer("code-guard")
 def scan_secrets(file_path: str) -> list[str]:
     """Find possible hardcoded secrets in a file inside this project."""
     return scan_file(Path.cwd(), file_path)
+
+
+@mcp.tool()
+def scan_project() -> list[str]:
+    """Find possible hardcoded secrets in all supported files of this project."""
+    return scan_folder(Path.cwd())
 
 
 @mcp.tool()
