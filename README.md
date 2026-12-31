@@ -8,22 +8,27 @@ An MCP server with four tools that help catch common security mistakes **before 
 
 ## Demo
 
-**Find a hardcoded secret**
+**Find secrets in a file (name rules and entropy)**
 
-![scan_secrets result](assets/Screenshot%202026-12-30%20140805.png)
+![scan_secrets result](assets/scan-secrets.png)
 
-**Spot a missing .gitignore entry**
+**Scan the whole project**
 
-![check_gitignore result](assets/Screenshot%202026-12-30%20140734.png)
+![scan_project result](assets/scan-project.png)
+
+**Check .gitignore**
+
+![check_gitignore result](assets/gitignore.png)
 
 **Report unpinned dependencies**
 
-![check_dependencies result](assets/Screenshot%202026-12-30%20140701.png)
+![check_dependencies result](assets/dependencies.png)
 
 | You run | Example result |
 | --- | --- |
-| `scan_secrets` on a file with a fake key | `Line 1: possible hardcoded secret` |
-| `check_gitignore` without `.env` listed | `Missing: .env` |
+| `scan_secrets` on the demo file | A name match and a low-confidence random string |
+| `scan_project` | Findings listed with file names, including fake test data |
+| `check_gitignore` | `All required entries are present` |
 | `check_dependencies` on this project | `pyproject.toml: mcp[cli]>=2,<3 is not pinned` |
 
 ## Highlights
